@@ -1,0 +1,55 @@
+/* src/app/globals.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+
+:root {
+  --blue-deep: #1a5276;
+  --blue-mid: #2980b9;
+  --blue-light: #d6eaf8;
+  --green: #1e8449;
+  --orange: #e67e22;
+  --red: #c0392b;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+
+h1, h2, h3 {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.btn-primary {
+  @apply bg-blue-800 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+.btn-secondary {
+  @apply border border-blue-800 text-blue-800 px-6 py-3 rounded-lg font-medium hover:bg-blue-50 transition-colors;
+}
+
+.card {
+  @apply bg-white rounded-xl shadow-sm border border-slate-200 p-6;
+}
+
+.badge-green  { @apply bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-full; }
+.badge-orange { @apply bg-orange-100 text-orange-800 text-xs font-medium px-2.5 py-0.5 rounded-full; }
+.badge-red    { @apply bg-red-100 text-red-800 text-xs font-medium px-2.5 py-0.5 rounded-full; }
+.badge-blue   { @apply bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full; }
+.badge-gray   { @apply bg-gray-100 text-gray-700 text-xs font-medium px-2.5 py-0.5 rounded-full; }
+
+.input {
+  @apply w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition;
+}
+
+.label {
+  @apply block text-sm font-medium text-slate-700 mb-1;
+}
+
+.section-title {
+  @apply text-lg font-semibold text-slate-800 flex items-center gap-2 mb-4;
+}

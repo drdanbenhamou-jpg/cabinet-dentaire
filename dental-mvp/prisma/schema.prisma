@@ -1,0 +1,168 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Dentist {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  cabinetName  String?
+  logoUrl      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model PatientDossier {
+  id             String           @id @default(cuid())
+  token          String           @unique @default(cuid())
+  tokenExpiresAt DateTime
+  email          String
+  firstName      String?
+  phone          String?
+  insurerName    String?
+  contractName   String?
+  consentGiven   Boolean          @default(false)
+  consentAt      DateTime?
+  consentIp      String?
+  status         DossierStatus    @default(PENDING)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  deletedAt      DateTime?
+  documents      Document[]
+  extractions    Extraction[]
+  treatmentPlans TreatmentPlan[]
+  estimates      Estimate[]
+  paymentPlans   PaymentPlan[]
+
+  @@index([token])
+  @@index([email])
+}
+
+enum DossierStatus {
+  PENDING
+  PROCESSING
+  EXTRACTED
+  MANUAL_REVIEW
+  COMPLETE
+  ERROR
+}
+
+model Document {
+  id          String         @id @default(cuid())
+  dossierId   String
+  dossier     PatientDossier @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  filename    String
+  storagePath String         // encrypted path
+  mimeType    String
+  sizeBytes   Int
+  uploadedAt  DateTime       @default(now())
+  deletedAt   DateTime?
+
+  @@index([dossierId])
+}
+
+model Extraction {
+  id              String         @id @default(cuid())
+  dossierId       String
+  dossier         PatientDossier @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  rawJson         Json           // GuaranteesSchema
+  summaryText     String?        @db.Text
+  uncertainties   String[]       // list of uncertainty strings
+  ocrQuality      Int            @default(0)
+  extractionQuality Int          @default(0)
+  overallConfidence Int          @default(0)
+  manualOverrides Json?          // partial overrides by dentist
+  isValidated     Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([dossierId])
+}
+
+model TreatmentPlan {
+  id          String         @id @default(cuid())
+  dossierId   String
+  dossier     PatientDossier @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  name        String         @default("Plan de traitement")
+  lines       Json           // TreatmentLine[]
+  totalEur    Float
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  estimates   Estimate[]
+
+  @@index([dossierId])
+}
+
+model Estimate {
+  id              String         @id @default(cuid())
+  dossierId       String
+  dossier         PatientDossier @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  planId          String
+  plan            TreatmentPlan  @relation(fields: [planId], references: [id])
+  reimbursementMin Float
+  reimbursementMax Float
+  racMin           Float
+  racMax           Float
+  confidenceScore  Int
+  breakdown        Json           // EstimateBreakdown
+  recommendations  String[]
+  createdAt        DateTime       @default(now())
+  paymentPlans    PaymentPlan[]
+
+  @@index([dossierId])
+}
+
+// Échéancier choisi par le patient
+model PaymentPlan {
+  id              String          @id @default(cuid())
+  dossierId       String
+  dossier         PatientDossier  @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  estimateId      String
+  estimate        Estimate        @relation(fields: [estimateId], references: [id])
+  totalEur        Float           // montant total à payer (RAC moyen)
+  installments    Int             // 3, 6 ou 10
+  installmentEur  Float           // montant par mensualité
+  schedule        Json            // InstallmentDate[]
+  status          PaymentStatus   @default(PENDING)
+  stripeSessionId String?         // Stripe Checkout Session ID
+  stripePaymentIntentId String?
+  paidAt          DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  payments        Payment[]
+
+  @@index([dossierId])
+  @@index([stripeSessionId])
+}
+
+enum PaymentStatus {
+  PENDING       // Échéancier créé, pas encore payé
+  FIRST_PAID    // Premier versement payé
+  IN_PROGRESS   // Paiements en cours
+  COMPLETE      // Tout payé
+  CANCELLED
+}
+
+// Chaque paiement effectué
+model Payment {
+  id              String      @id @default(cuid())
+  planId          String
+  plan            PaymentPlan @relation(fields: [planId], references: [id])
+  amountEur       Float
+  installmentNum  Int         // 1, 2, 3…
+  stripeSessionId String?
+  stripePaymentId String?
+  status          String      @default("pending") // pending | paid | failed
+  dueDate         DateTime
+  paidAt          DateTime?
+  createdAt       DateTime    @default(now())
+
+  @@index([planId])
+}

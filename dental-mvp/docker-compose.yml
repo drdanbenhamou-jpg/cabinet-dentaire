@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: dental_db
+    environment:
+      POSTGRES_USER: dental
+      POSTGRES_PASSWORD: dental_password
+      POSTGRES_DB: dental_mvp
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U dental -d dental_mvp']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: dental_app
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://dental:dental_password@db:5432/dental_mvp
+    ports:
+      - '3000:3000'
+    volumes:
+      - ./storage:/app/storage
+
+volumes:
+  postgres_data:
